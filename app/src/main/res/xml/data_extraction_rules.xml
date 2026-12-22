@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 12+. Cloud backup is capped at 25 MB (over the cap nothing is backed up), so save states
+  are excluded there; a direct device-to-device transfer has no cap and keeps them.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="system/" />
+        <exclude domain="file" path="states/" />
+        <exclude domain="file" path="cover_cache/" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="system/" />
+    </device-transfer>
+</data-extraction-rules>

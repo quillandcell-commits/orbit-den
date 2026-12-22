@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Auto Backup (Android 11 and lower). Google Drive caps an app's backup at 25 MB and silently
+  skips the WHOLE backup when it's bigger, so save states (several MB each) stay out: in-game
+  saves, library.db and settings are what must survive a new phone. Never the user's BIOS.
+-->
+<full-backup-content>
+    <exclude domain="file" path="system/" />  <!-- user's BIOS stays on the device -->
+    <exclude domain="file" path="states/" />
+        <exclude domain="file" path="cover_cache/" />  <!-- save states + thumbnails: too big for the 25 MB cap -->
+</full-backup-content>

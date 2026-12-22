@@ -1,0 +1,17 @@
+.gradle/
+build/
+.cxx/
+.kotlin/
+.idea/
+local.properties
+keystore.properties
+*.jks
+tools/work/
+_transfer/
+_to_delete/
+*.aab
+*.apk
+captures/
+store/raw-shots/*.xml
+store/raw-shots/[a-z_]*
+store/readiness-report.txt

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 13+ themed icon: one-colour house with the window, its orbit and the door cut out. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:pivotX="52" android:pivotY="48" android:scaleX="0.78" android:scaleY="0.78" android:translateX="2" android:translateY="6">
+        <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M54,21 L82.5,44.5 Q84.8,46.6 82.2,47.6 L76,47.6 L76,82 Q76,86 72,86 L36,86 Q32,86 32,82 L32,47.6 L25.8,47.6 Q23.2,46.6 25.5,44.5 Z M43.4,55 a10.6,10.6 0 1,0 21.2,0 a10.6,10.6 0 1,0 -21.2,0 Z M58.6,41.66 a3.1,3.1 0 1,0 6.2,0 a3.1,3.1 0 1,0 -6.2,0 Z M66.44,47.3 a0.9,0.9 0 1,0 1.8,0 a0.9,0.9 0 1,0 -1.8,0 Z M68.5,55 a0.9,0.9 0 1,0 1.8,0 a0.9,0.9 0 1,0 -1.8,0 Z M66.44,62.7 a0.9,0.9 0 1,0 1.8,0 a0.9,0.9 0 1,0 -1.8,0 Z M60.8,68.34 a0.9,0.9 0 1,0 1.8,0 a0.9,0.9 0 1,0 -1.8,0 Z M53.1,70.4 a0.9,0.9 0 1,0 1.8,0 a0.9,0.9 0 1,0 -1.8,0 Z M45.4,68.34 a0.9,0.9 0 1,0 1.8,0 a0.9,0.9 0 1,0 -1.8,0 Z M39.76,62.7 a0.9,0.9 0 1,0 1.8,0 a0.9,0.9 0 1,0 -1.8,0 Z M37.7,55 a0.9,0.9 0 1,0 1.8,0 a0.9,0.9 0 1,0 -1.8,0 Z M39.76,47.3 a0.9,0.9 0 1,0 1.8,0 a0.9,0.9 0 1,0 -1.8,0 Z M45.4,41.66 a0.9,0.9 0 1,0 1.8,0 a0.9,0.9 0 1,0 -1.8,0 Z M53.1,39.6 a0.9,0.9 0 1,0 1.8,0 a0.9,0.9 0 1,0 -1.8,0 Z M49.5,86 L49.5,79.5 A4.5,4.5 0 0,1 58.5,79.5 L58.5,86 Z"/>
+        <path android:fillColor="#FFFFFFFF" android:pathData="M66,26 h6.5 v11.5 l-6.5,-5.4 Z M74.5,18.5 h3.2 v3.2 h-3.2 Z M70.8,13.2 h2.6 v2.6 h-2.6 Z M75.6,8.8 h2 v2 h-2 Z"/>
+        <path android:fillColor="#FFFFFFFF" android:pathData="M46.4,55 a7.6,7.6 0 1,0 15.2,0 a7.6,7.6 0 1,0 -15.2,0 Z"/>
+    </group>
+</vector>
