@@ -259,7 +259,14 @@ void EmuSession::loop() {
 
     // The core does its real start-up (GPU objects, BIOS, disc) here, with the context current.
     if (!renderer_.initContext()) failed_ = true;
-    else { core_.contextReset(); if (core_.shutdownRequested()) failed_ = true; }
+    else {
+        core_.contextReset();
+        // The core finishes its start-up in its first frame and refuses save states until then. "Continue
+        // where you left off" pauses the game straight away, so that frame has to come before any command.
+        if (!core_.shutdownRequested()) core_.runFrame();
+        ring_.clear();
+        if (core_.shutdownRequested()) failed_ = true;
+    }
 
     while (running_ && !failed_) {
         applyWindowChange();        // 1) surface changes from the UI thread

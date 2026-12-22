@@ -32,7 +32,7 @@ class DiscIdentity(private val context: Context) {
             }
             GameFormat.SEVEN_ZIP -> context.contentResolver.openFileDescriptor(Uri.parse(disc.documentUri), "r")?.use { fd ->
                 val ch = FileInputStream(fd.fileDescriptor).channel
-                SevenZFile.builder().setSeekableByteChannel(ch).get().use { z ->
+                SevenZFile.builder().setSeekableByteChannel(ch).setMaxMemoryLimitKb(ZipCache.MAX_7Z_MEMORY_KB).get().use { z ->
                     archive({ z.nextEntry?.let { it.name to it.size } }, z::read)
                 }
             }

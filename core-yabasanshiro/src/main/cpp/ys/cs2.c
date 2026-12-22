@@ -939,6 +939,8 @@ int Cs2InsertDisc(int coreid, const char *cdpath)
    int ret = Cs2ChangeCDCore(coreid, cdpath);
    if (ret != 0)
       return ret;
+   if (coreid != CDCORE_DUMMY && Cs2Area->cdi == &DummyCD)
+      return -1;   /* unreadable disc: Cs2ChangeCDCore fell back to an empty drive */
    Cs2Reset();
    Cs2Area->cdi->ReadTOC(Cs2Area->TOC);
    return 0;

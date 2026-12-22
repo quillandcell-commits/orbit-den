@@ -101,10 +101,10 @@ index c7ef265..4a9f95d 100644
    pChdInfo->hunk_buffer = malloc(pChdInfo->header->hunkbytes);
    chd_read(pChdInfo->chd, 0, pChdInfo->hunk_buffer);
 diff --git a/yabause/src/cs2.c b/yabause/src/cs2.c
-index 7890d2f..bc1576c 100644
+index 7890d2f..2796f7b 100644
 --- a/yabause/src/cs2.c
 +++ b/yabause/src/cs2.c
-@@ -932,6 +932,18 @@ int Cs2ForceCloseTray( int coreid, const char * cdpath ){
+@@ -932,6 +932,20 @@ int Cs2ForceCloseTray( int coreid, const char * cdpath ){
    return 0;
  };
  
@@ -115,6 +115,8 @@ index 7890d2f..bc1576c 100644
 +   int ret = Cs2ChangeCDCore(coreid, cdpath);
 +   if (ret != 0)
 +      return ret;
++   if (coreid != CDCORE_DUMMY && Cs2Area->cdi == &DummyCD)
++      return -1;   /* unreadable disc: Cs2ChangeCDCore fell back to an empty drive */
 +   Cs2Reset();
 +   Cs2Area->cdi->ReadTOC(Cs2Area->TOC);
 +   return 0;

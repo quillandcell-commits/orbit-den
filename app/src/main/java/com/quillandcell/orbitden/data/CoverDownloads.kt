@@ -14,7 +14,9 @@ import com.quillandcell.orbitden.domain.LaunchPlan
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -53,6 +55,7 @@ class CoverDownloads(context: Context, private val library: LibraryRepository, p
     private val lock = Mutex()
     @Volatile private var job: Job? = null
     @Volatile private var again = false
+    @Volatile private var connection: HttpURLConnection? = null
     private var waiter: ConnectivityManager.NetworkCallback? = null
     /** Set while a game is on screen: covers wait, so they never cost a game any speed. */
     @Volatile var gameOnScreen = false
@@ -65,12 +68,16 @@ class CoverDownloads(context: Context, private val library: LibraryRepository, p
     fun setEnabled(on: Boolean) {
         prefs.edit().putBoolean("enabled", on).putBoolean("asked", true).apply()
         _state.update { it.copy(enabled = on, asked = true, waitingForWifi = false) }
-        if (on) start() else { job?.cancel(); stopWaiting() }
+        if (on) start() else {
+            job?.cancel(); stopWaiting()
+            connection?.let { c -> scope.launch(Dispatchers.IO) { runCatching { c.disconnect() } } }   // hang up now, not after the picture
+        }
     }
 
     fun setWifiOnly(on: Boolean) {
         prefs.edit().putBoolean("wifi_only", on).apply()
         _state.update { it.copy(wifiOnly = on) }
+        stopWaiting()   // it was waiting for the other kind of connection
         start()
     }
 
@@ -166,13 +173,16 @@ class CoverDownloads(context: Context, private val library: LibraryRepository, p
         repeat(2) { attempt ->
             val c = URL(BASE + Uri.encode(picture) + ".png").openConnection() as HttpURLConnection
             try {
+                connection = c
                 c.connectTimeout = 15_000; c.readTimeout = 20_000
                 c.instanceFollowRedirects = false
                 c.useCaches = false
                 c.setRequestProperty("User-Agent", "OrbitDen")   // Android's default names the phone model: don't send that
                 when (c.responseCode) {
                     200 -> {
-                        val bmp = decode(readLimited(c)) ?: return Got.MISSING
+                        val bytes = readLimited(c)
+                        currentCoroutineContext().ensureActive()   // switched off meanwhile: keep nothing
+                        val bmp = decode(bytes) ?: return Got.MISSING
                         return if (library.setDownloadedCover(g.game.id, bmp)) Got.OK else Got.MISSING
                     }
                     403, 429 -> return Got.SLOW_DOWN
@@ -181,7 +191,8 @@ class CoverDownloads(context: Context, private val library: LibraryRepository, p
                 }
             } catch (e: IOException) {
                 if (attempt == 1) return Got.OFFLINE
-            } finally { c.disconnect() }
+            } finally { connection = null; c.disconnect() }
+            currentCoroutineContext().ensureActive()
             delay(1500)
         }
         return Got.OFFLINE
@@ -205,6 +216,7 @@ class CoverDownloads(context: Context, private val library: LibraryRepository, p
 
     /** Carries on by itself as soon as a suitable connection appears (while the app is open). */
     @Synchronized private fun waitForNetwork() {
+        if (!_state.value.enabled) return
         _state.update { it.copy(waitingForWifi = true) }
         if (waiter != null) return
         val request = NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).apply {

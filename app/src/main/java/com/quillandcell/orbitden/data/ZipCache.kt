@@ -243,6 +243,6 @@ class ZipCache(context: Context) {
         private const val GB = 1024L * MB
         private const val MAX_ENTRY = 1536L * MB    // a CD holds ~700-900 MB
         private const val MAX_TOTAL = 4L * GB       // up to 4 discs in one zip
-        private const val MAX_7Z_MEMORY_KB = 192 * 1024   // LZMA dictionary cap: normal 7z settings use far less
+        const val MAX_7Z_MEMORY_KB = 192 * 1024   // LZMA dictionary cap: normal 7z settings use far less
     }
 }

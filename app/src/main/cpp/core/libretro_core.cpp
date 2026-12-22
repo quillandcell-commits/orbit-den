@@ -221,10 +221,12 @@ unsigned LibretroCore::currentDisc() const {
 
 bool LibretroCore::swapDisc(unsigned index) {
     if (!hasDiskCb_ || index >= discCount()) return false;
+    const unsigned before = currentDisc();
     if (!diskCb_.set_eject_state(true)) return false;
-    bool ok = diskCb_.set_image_index(index);
+    if (diskCb_.set_image_index(index) && diskCb_.set_eject_state(false)) return true;
+    diskCb_.set_image_index(before);   // unreadable disc: put the old one back, don't leave the tray open
     diskCb_.set_eject_state(false);
-    return ok;
+    return false;
 }
 
 // ---- static callbacks ----------------------------------------------------------

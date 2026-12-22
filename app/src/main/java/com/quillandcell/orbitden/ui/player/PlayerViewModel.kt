@@ -29,6 +29,7 @@ import android.os.Looper
 import androidx.core.content.ContextCompat
 import com.quillandcell.orbitden.billing.Entitlements
 import com.quillandcell.orbitden.data.SaveStateRepository
+import com.quillandcell.orbitden.domain.StateDisc
 import com.quillandcell.orbitden.data.db.SaveStateEntity
 import com.quillandcell.orbitden.data.db.GameSettingsEntity
 import com.quillandcell.orbitden.input.ConnectedPad
@@ -440,13 +441,30 @@ class PlayerViewModel(
         val auto = _state.value.resumePrompt ?: return@launch
         val s = session
         if (continueGame && s != null) {
-            val r = app.saveStates.load(auto, s)
-            if (r != SaveStateRepository.LoadResult.Ok) say("Couldn't restore your last session — starting fresh.")
+            val before = _state.value.currentDisc
+            val r = loadWithDisc(auto, s)
+            if (r != SaveStateRepository.LoadResult.Ok) {
+                if (insertDisc(s, before + 1) == true) s.reset()   // boot from the first disc again
+                say("Couldn't restore your last session — starting fresh.")
+            }
             else if (auto.coreVersion.isNotEmpty() && auto.coreVersion != s.coreVersion) say("Restored (saved with an older emulator version)")
             else if (announce) say("Continuing where you left off")
         }
         _state.update { it.copy(resumePrompt = null, resumeSilently = false) }
         updatePause()
+    }
+
+    /** Puts the state's disc in the drive if another one is in. Null = nothing to do, else whether it worked. */
+    private suspend fun insertDisc(s: EmulatorSession, disc: Int): Boolean? {
+        val index = StateDisc.toInsert(disc, _state.value.currentDisc, _state.value.discCount) ?: return null
+        return s.swapDisc(index).also { ok -> if (ok) _state.update { it.copy(currentDisc = index) } }
+    }
+
+    /** A state only remembers the console, not which image file is open: the disc goes in first, then the state. */
+    private suspend fun loadWithDisc(st: SaveStateEntity, s: EmulatorSession): SaveStateRepository.LoadResult {
+        if (!java.io.File(st.statePath).exists()) return SaveStateRepository.LoadResult.Missing
+        if (insertDisc(s, st.discNumber) == false) return SaveStateRepository.LoadResult.Failed
+        return app.saveStates.load(st, s)
     }
 
     fun openStates() { _state.update { it.copy(menuOpen = false, statesOpen = true) }; updatePause() }
@@ -468,9 +486,15 @@ class PlayerViewModel(
     fun loadState(st: SaveStateEntity) = viewModelScope.launch {
         val s = session ?: return@launch
         _state.update { it.copy(busy = true) }
+        val before = _state.value.currentDisc
         val undo = s.saveState(undoFile.absolutePath)      // the moment before, in case this was a mis-tap
-        val r = app.saveStates.load(st, s)
-        _state.update { it.copy(busy = false, canUndoLoad = if (r == SaveStateRepository.LoadResult.Ok) undo else it.canUndoLoad) }
+        val r = loadWithDisc(st, s)
+        if (r == SaveStateRepository.LoadResult.Ok) undoDisc = before + 1
+        else if (r == SaveStateRepository.LoadResult.Failed && undo) {   // half-loaded or wrong disc: back to the game as it was
+            insertDisc(s, before + 1)
+            s.loadState(undoFile.absolutePath)
+        }
+        _state.update { it.copy(busy = false, canUndoLoad = r == SaveStateRepository.LoadResult.Ok && undo) }
         when (r) {
             SaveStateRepository.LoadResult.Ok -> {
                 val what = if (st.slot == 0) "Loaded auto-save" else "Loaded slot ${st.slot}"
@@ -484,11 +508,12 @@ class PlayerViewModel(
     }
 
     private val undoFile = java.io.File(app.cacheDir, "undo_load.state")
+    private var undoDisc = 1
 
     /** Back to the moment just before the last load. */
     fun undoLoad() = viewModelScope.launch {
         val s = session ?: return@launch
-        val ok = _state.value.canUndoLoad && s.loadState(undoFile.absolutePath)
+        val ok = _state.value.canUndoLoad && insertDisc(s, undoDisc) != false && s.loadState(undoFile.absolutePath)
         undoFile.delete()
         _state.update { it.copy(canUndoLoad = false) }
         say(if (ok) "Load undone" else "Couldn't undo that load")

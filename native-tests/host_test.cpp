@@ -1,6 +1,6 @@
 // Desktop boot test: Mesa (surfaceless EGL, GLES 3.1) + the app's own LibretroCore and HwPresenter.
 //   host_test core.so disc frames outprefix [key=value ...] [@frame:action ...]
-// actions: press=MASK, release, disc=N, save, load, shot=NAME, res=2x, ax=X,Y, rot=N, shader=N
+// actions: press=MASK, release, disc=N, save, load, fsave=FILE, fload=FILE, shot=NAME, res=2x, ax=X,Y, rot=N, shader=N
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
 #include <GLES3/gl31.h>
@@ -36,6 +36,8 @@ int run(int c, char** a) {
             if (!s.rfind("press", 0)) core.setButtons(0, uint16_t(strtol(v.c_str(), 0, 0))); else if (s == "release") core.setButtons(0, 0);
             else if (!s.rfind("cht", 0)) { for (auto& ch : v) if (ch == '_') ch = ' '; core.setCheats({v}); } else if (!s.rfind("dev", 0)) core.setControllerType(0, atoi(v.c_str())); else if (!s.rfind("trg", 0)) { int x, y; sscanf(v.c_str(), "%d,%d", &x, &y); core.setAnalog(0, 2, x, y); } else if (!s.rfind("p7", 0)) { for (int p = 0; p < 7; p++) core.setButtons(p, uint16_t(1 << p)); }
             else if (!s.rfind("disc", 0)) printf("disc %d of %u -> %d\n", atoi(v.c_str()), core.discCount(), core.swapDisc(atoi(v.c_str())));
+            else if (!s.rfind("fsave", 0)) { bool ok = core.serialize(st); FILE* o = fopen(v.c_str(), "wb"); fwrite(st.data(), 1, st.size(), o); fclose(o); printf("fsave %d\n", ok); }
+            else if (!s.rfind("fload", 0)) { std::vector<uint8_t> b; FILE* i = fopen(v.c_str(), "rb"); fseek(i, 0, SEEK_END); b.resize(ftell(i)); rewind(i); if (fread(b.data(), 1, b.size(), i) != b.size()) puts("short"); fclose(i); printf("fload %d\n", core.unserialize(b)); }
             else if (s == "save") { auto q = std::chrono::steady_clock::now(); bool ok = core.serialize(st); printf("save %d %zu bytes %.1f ms\n", ok, st.size(), std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - q).count()); }
             else if (s == "load") printf("load %d\n", core.unserialize(st)); else if (!s.rfind("res", 0)) core.setOption("yabasanshiro_resolution_mode", v);
             else if (!s.rfind("rot", 0)) po.rotation = atoi(v.c_str()); else if (!s.rfind("shader", 0)) po.shader = atoi(v.c_str()); else if (!s.rfind("ax", 0)) { int x, y; sscanf(v.c_str(), "%d,%d", &x, &y); core.setAnalog(0, 0, x, y); }
